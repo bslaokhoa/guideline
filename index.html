@@ -8,6 +8,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
  <meta name="apple-mobile-web-app-title" content="Guideline KB" />
+ <link rel="manifest" href="./manifest.json" />
  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Cpath d='M32 16v32M16 32h32' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
  <title>Clinical Guideline Lookup — Offline-First &amp; Cloud Sync</title>
  <style>
@@ -57,8 +58,10 @@
  justify-content: space-between;
  gap: 10px;
  }
- .brand h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
- .brand p { font-size: 0.77rem; opacity: 0.88; }
+.brand { min-width: 0; max-width: 100%; }
+ .brand h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .brand p { font-size: 0.77rem; opacity: 0.88; white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+ .brand p::-webkit-scrollbar { display: none; }
 
  .header-actions {
   display: flex;
@@ -572,7 +575,7 @@
 <header>
  <div class="header-inner">
  <div class="brand">
- <h1>Clinical Guideline Knowledge Base</h1>
+ <h1>Clinical Guideline Knowledge Base - Bs Phước</h1>
  <p>Tra cứu lâm sàng đa bệnh lý Offline-First (Cache + IndexedDB) &amp; Đồng bộ Firestore</p>
  </div>
  <div class="header-actions">
@@ -2614,6 +2617,13 @@
  await pullAndReconcileFirestore(false);
  })();
 })();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
