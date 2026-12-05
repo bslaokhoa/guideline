@@ -635,7 +635,7 @@
  <div class="control-panel">
  <div class="search-row">
  <div class="search-box">
- <input type="text" id="searchInput" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CKD_G1_G4, CrCl) — hỗ trợ không dấu [Phím /]" />
+ <input type="text" id="searchInput" enterkeyhint="search" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CKD_G1_G4, CrCl) — hỗ trợ không dấu [Phím /]" />
  <button type="button" class="search-clear-x" id="btnClearSearchText" title="Xóa từ khóa tìm kiếm">✕</button>
  </div>
  <button type="button" class="chip conflict-chip" id="btnFilterConflict" title="Chỉ lọc các khuyến cáo có sự khác biệt ngưỡng/chỉ định giữa Mỹ và Âu">⚠ Khác biệt Mỹ–Âu</button>
@@ -2251,6 +2251,29 @@
  }, 150);
  });
 
+ searchInputEl.addEventListener("keydown", (e) => {
+ if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+ e.preventDefault();
+ if (searchDebounceTimer) {
+ clearTimeout(searchDebounceTimer);
+ searchDebounceTimer = null;
+ }
+ searchQuery = searchInputEl.value;
+ visibleLimit = PAGE_SIZE;
+ renderCards();
+ searchInputEl.blur();
+ }
+ });
+
+ document.addEventListener("keydown", (e) => {
+ if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+ const el = e.target;
+ if (!el || el.tagName !== "INPUT") return;
+ if (el.id === "searchInput" || el.id === "authPassInput" || el.type === "file") return;
+ e.preventDefault();
+ el.blur();
+ });
+
  clearSearchXBtn.addEventListener("click", () => {
  searchQuery = "";
  searchInputEl.value = "";
@@ -2597,6 +2620,7 @@
  }
  const enteredHash = await sha256Hex(entered);
  if (enteredHash === getStoredPassHash()) {
+ inputEl.blur();
  setSessionUnlocked(true);
  const cb = pendingAuthCallback;
  closeAuthModal();
