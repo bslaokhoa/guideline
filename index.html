@@ -9,6 +9,8 @@
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
  <meta name="apple-mobile-web-app-title" content="Guideline KB" />
  <link rel="manifest" href="./manifest.json" />
+ <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4c81'/%3E%3Cpath d='M32 16v32M16 32h32' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
  <title>Clinical Guideline Lookup — Offline-First &amp; Cloud Sync</title>
  <style>
@@ -477,6 +479,33 @@
  .toast-banner.show { opacity: 1; transform: translateY(0); }
  .toast-banner.warn { background: #92400e; border: 1px solid #f59e0b; }
 
+ .btn-google {
+ width: 100%;
+ justify-content: center;
+ background: #ffffff;
+ color: #1e293b;
+ border: 1.5px solid #cbd5e1;
+ padding: 9px 14px;
+ font-size: 0.88rem;
+ font-weight: 600;
+ box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+ }
+ .btn-google:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+ .user-pill-info {
+ display: none;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ background: #f0fdf4;
+ border: 1px solid #86efac;
+ color: #166534;
+ padding: 8px 11px;
+ border-radius: 8px;
+ font-size: 0.82rem;
+ margin-bottom: 10px;
+ }
+ .user-pill-info.visible { display: flex; }
+
  /* Modals */
  .modal-backdrop {
  display: none;
@@ -621,9 +650,9 @@
  </span>
  <button type="button" class="btn-outline-light" id="btnUndo" title="Hoàn tác thao tác gần nhất (Ctrl+Z)" disabled>↶ Undo</button>
  <button type="button" class="btn-outline-light" id="btnRedo" title="Làm lại thao tác vừa hoàn tác (Ctrl+Y)" disabled>↷ Redo</button>
- <button type="button" class="btn-accent-light" id="btnNewChunk">+ Tạo khuyến cáo</button>
  <button type="button" class="btn-light" id="btnOpenImport">📥 Nhập JSON</button>
- <button type="button" class="btn-outline-light" id="btnLockToggle">🔒 Khóa chỉnh sửa</button>
+ <button type="button" class="btn-accent-light" id="btnNewChunk">+ Thêm thẻ</button>
+ <button type="button" class="btn-outline-light" id="btnLockToggle">🔒 Đăng nhập Gmail</button>
  <button type="button" class="btn-outline-light" id="btnOpenFirebase">☁ Firebase</button>
  <button type="button" class="btn-outline-light" id="btnForceSync">↻ Đồng bộ</button>
  <button type="button" class="btn-outline-light" id="btnExportJson">📤 Xuất JSON</button>
@@ -853,24 +882,27 @@
  </div>
 </div>
 
-<!-- Modal Xác thực Mật khẩu Quản trị -->
+<!-- Modal Xác thực Quản trị (Google Gmail) -->
 <div class="modal-backdrop" id="authModal">
  <div class="modal" style="max-width: 460px;">
  <div class="modal-header">
- <h3>Xác thực mật khẩu quản trị</h3>
+ <h3>Đăng nhập quản trị</h3>
  <button type="button" class="btn-secondary" id="btnCloseAuthModal">Đóng ✕</button>
  </div>
  <div class="info-box">
- Chế độ tra cứu và lọc dữ liệu hoàn toàn mở tự do. Nhập mật khẩu quản trị khi <strong>tạo/nạp/chỉnh sửa/xóa JSON</strong>, <strong>đổi cấu hình Firebase</strong> hoặc <strong>khôi phục dữ liệu mẫu</strong>. (Mật khẩu mặc định ban đầu: <code>admin123</code> — khuyến nghị đổi ngay trong mục Firebase).
+ Chế độ tra cứu và lọc dữ liệu luôn mở tự do. Vui lòng đăng nhập bằng <strong>Gmail (Google)</strong> để thêm, sửa, xóa thẻ hoặc đồng bộ dữ liệu lên Firestore.
  </div>
- <div class="form-group">
- <label for="authPassInput">Mật khẩu quản trị</label>
- <input type="password" id="authPassInput" placeholder="Nhập mật khẩu..." autocomplete="current-password" />
+ <div class="user-pill-info" id="authUserInfo">
+ <span id="authUserEmailLabel">Đã đăng nhập</span>
+ <button type="button" class="btn-danger" id="btnGoogleSignOut" style="padding:4px 9px; font-size:0.76rem;">Đăng xuất</button>
  </div>
+ <button type="button" class="btn-google" id="btnGoogleSignIn">
+ <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+ Đăng nhập bằng Gmail (Google)
+ </button>
  <div id="authAlert" class="alert-msg"></div>
- <div class="modal-footer">
- <button type="button" class="btn-primary" id="btnConfirmAuth">Xác nhận mở khóa</button>
- <button type="button" class="btn-secondary" id="btnCancelAuth">Hủy</button>
+ <div class="modal-footer" style="justify-content: flex-end;">
+ <button type="button" class="btn-secondary" id="btnCancelAuth">Đóng</button>
  </div>
  </div>
 </div>
@@ -884,8 +916,8 @@
  </div>
 
  <div class="file-upload-row">
- <span><strong>Cách 1:</strong> Chọn tệp <code>.json</code> từ máy tính:</span>
- <input type="file" id="jsonFileInput" accept=".json,application/json,.txt" />
+ <span><strong>Cách 1:</strong> Chọn một hoặc nhiều tệp <code>.json</code> từ máy tính:</span>
+ <input type="file" id="jsonFileInput" accept=".json,application/json,.txt" multiple />
  </div>
 
  <div class="textarea-toolbar">
@@ -944,14 +976,20 @@
  <input type="text" id="fbCollection" class="mono" value="guideline_store/master_chunks" />
  </div>
  <div class="form-group">
- <label for="fbApiKey">Firebase Web API Key (Tùy chọn)</label>
+ <label for="fbApiKey">Firebase Web API Key (Bắt buộc cho Gmail)</label>
  <input type="text" id="fbApiKey" class="mono" placeholder="VD: AIzaSy..." />
  </div>
  </div>
 
+ <div class="form-grid-2">
  <div class="form-group">
- <label for="fbNewPass">Đổi mật khẩu quản trị mới (Để trống nếu giữ nguyên)</label>
- <input type="password" id="fbNewPass" placeholder="Nhập mật khẩu mới..." autocomplete="new-password" />
+ <label for="fbAuthDomain">Auth Domain (Để trống tự dùng projectId.firebaseapp.com)</label>
+ <input type="text" id="fbAuthDomain" class="mono" placeholder="VD: guideline-4748e.firebaseapp.com" />
+ </div>
+ <div class="form-group">
+ <label for="fbAllowedEmails">Gmail quản trị được phép (Tùy chọn, cách nhau dấu phẩy)</label>
+ <input type="text" id="fbAllowedEmails" class="mono" placeholder="VD: bsphuoc@gmail.com" />
+ </div>
  </div>
 
  <div id="fbAlert" class="alert-msg"></div>
@@ -972,13 +1010,10 @@
  const FB_CONFIG_KEY = "clinical_guideline_fb_config_v2";
  const LEGACY_FB_CONFIG_KEY = "clinical_guideline_fb_config_v1";
  const PENDING_SYNC_KEY = "clinical_guideline_pending_sync_v1";
- const ADMIN_PASS_HASH_KEY = "clinical_guideline_admin_pass_hash_v1";
- const SESSION_UNLOCK_KEY = "clinical_guideline_unlocked_v1";
  const IDB_NAME = "ClinicalGuidelineOfflineDB";
  const IDB_STORE = "kv_store";
  const MAX_HISTORY_STEPS = 30;
  const PAGE_SIZE = 30;
- const DEFAULT_ADMIN_PASS_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
 
  // --- Non-blocking Toast Notification ---
  let toastTimer = null;
@@ -1076,21 +1111,6 @@
  });
  }
 
- async function sha256Hex(plainText) {
- const clean = String(plainText || "");
- if (window.crypto && window.crypto.subtle) {
- const enc = new TextEncoder().encode(clean);
- const buf = await window.crypto.subtle.digest("SHA-256", enc);
- return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
- }
- let h = 0x811c9dc5;
- for (let i = 0; i < clean.length; i++) {
- h ^= clean.charCodeAt(i);
- h = Math.imul(h, 0x01000193);
- }
- return "fnv1a_" + (h >>> 0).toString(16).padStart(8, "0");
- }
-
  function safeGetStorage(key) {
  try { return window.localStorage.getItem(key); } catch (e) { return null; }
  }
@@ -1098,20 +1118,11 @@
  try { window.localStorage.setItem(key, val); return true; } catch (e) { return false; }
  }
 
- function getStoredPassHash() {
- const saved = safeGetStorage(ADMIN_PASS_HASH_KEY);
- return saved && saved.trim() ? saved.trim() : DEFAULT_ADMIN_PASS_HASH;
- }
-
  function isSessionUnlocked() {
- try { return window.sessionStorage.getItem(SESSION_UNLOCK_KEY) === "1"; } catch (e) { return false; }
+ return currentGoogleUser !== null;
  }
 
- function setSessionUnlocked(unlocked) {
- try {
- if (unlocked) window.sessionStorage.setItem(SESSION_UNLOCK_KEY, "1");
- else window.sessionStorage.removeItem(SESSION_UNLOCK_KEY);
- } catch (e) {}
+ function setSessionUnlocked() {
  updateLockUi();
  }
 
@@ -1138,11 +1149,30 @@
  pendingConfirmCallback = null;
  }
 
+ let currentGoogleUser = null;
+
  function updateLockUi() {
- const unlocked = isSessionUnlocked();
  const btnLock = document.getElementById("btnLockToggle");
+ const userInfoEl = document.getElementById("authUserInfo");
+ const userEmailEl = document.getElementById("authUserEmailLabel");
+
+ if (userInfoEl && userEmailEl) {
+ if (currentGoogleUser && currentGoogleUser.email) {
+ userInfoEl.classList.add("visible");
+ userEmailEl.textContent = "✓ Đã đăng nhập: " + currentGoogleUser.email;
+ } else {
+ userInfoEl.classList.remove("visible");
+ userEmailEl.textContent = "";
+ }
+ }
+
  if (btnLock) {
- btnLock.textContent = unlocked ? "🔓 Đã mở khóa" : "🔒 Khóa chỉnh sửa";
+ if (currentGoogleUser && currentGoogleUser.email) {
+ const shortMail = currentGoogleUser.email.split("@")[0];
+ btnLock.textContent = "🔓 " + shortMail + " (Đăng xuất)";
+ } else {
+ btnLock.textContent = "🔒 Đăng nhập Gmail";
+ }
  }
  }
 
@@ -1153,13 +1183,8 @@
  }
  pendingAuthCallback = onSuccess;
  const authModal = document.getElementById("authModal");
- const authInput = document.getElementById("authPassInput");
  const authAlert = document.getElementById("authAlert");
  if (authAlert) authAlert.style.display = "none";
- if (authInput) {
- authInput.value = "";
- setTimeout(() => authInput.focus(), 50);
- }
  if (authModal) authModal.classList.add("open");
  }
 
@@ -1296,13 +1321,119 @@
  return {
  projectId: parsed.projectId,
  apiKey: parsed.apiKey || "",
+ authDomain: parsed.authDomain || "",
+ allowedEmails: parsed.allowedEmails || "",
  syncMode: parsed.syncMode || "single_doc",
  docPath: parsed.docPath || "guideline_store/master_chunks"
  };
  }
  } catch (e) {}
  }
- return HARDCODED_FB_CONFIG.projectId ? HARDCODED_FB_CONFIG : null;
+ return HARDCODED_FB_CONFIG.projectId ? { ...HARDCODED_FB_CONFIG, authDomain: "", allowedEmails: "" } : null;
+ }
+
+ function isEmailAllowed(email, cfg) {
+ if (!cfg || !cfg.allowedEmails || !cfg.allowedEmails.trim()) return true;
+ const list = cfg.allowedEmails.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+ if (list.length === 0) return true;
+ return list.includes((email || "").trim().toLowerCase());
+ }
+
+ let activeFirebaseAuth = null;
+ let activeFirebaseSig = "";
+
+ function ensureFirebaseAuthInstance(cfg) {
+ if (typeof firebase === "undefined" || !firebase.initializeApp) {
+ throw new Error("Không tải được Firebase Auth SDK. Hãy kiểm tra kết nối mạng hoặc trình chặn quảng cáo.");
+ }
+ if (!cfg || !cfg.projectId || !cfg.apiKey || !cfg.apiKey.trim()) {
+ throw new Error("Chưa cấu hình Firebase Web API Key. Vui lòng bấm '☁ Firebase' để nhập Web API Key trước.");
+ }
+ const authDomain = (cfg.authDomain && cfg.authDomain.trim())
+ ? cfg.authDomain.trim()
+ : (cfg.projectId.trim() + ".firebaseapp.com");
+ const sig = cfg.projectId.trim() + "|" + cfg.apiKey.trim() + "|" + authDomain;
+
+ if (activeFirebaseAuth && activeFirebaseSig === sig) {
+ return activeFirebaseAuth;
+ }
+
+ const appName = "guidelineAuthApp";
+ const existing = firebase.apps.find(a => a.name === appName);
+ let app;
+ if (existing) {
+ const opt = existing.options || {};
+ if (opt.projectId === cfg.projectId.trim() && opt.apiKey === cfg.apiKey.trim() && opt.authDomain === authDomain) {
+ app = existing;
+ } else {
+ existing.delete().catch(() => {});
+ app = firebase.initializeApp({
+ apiKey: cfg.apiKey.trim(),
+ authDomain: authDomain,
+ projectId: cfg.projectId.trim()
+ }, appName + "_" + Date.now());
+ }
+ } else {
+ app = firebase.initializeApp({
+ apiKey: cfg.apiKey.trim(),
+ authDomain: authDomain,
+ projectId: cfg.projectId.trim()
+ }, appName);
+ }
+
+ activeFirebaseAuth = app.auth();
+ activeFirebaseSig = sig;
+ activeFirebaseAuth.onAuthStateChanged(async (user) => {
+ const latestCfg = getFbConfig();
+ if (user) {
+ if (!isEmailAllowed(user.email, latestCfg)) {
+ try { await activeFirebaseAuth.signOut(); } catch (e) {}
+ currentGoogleUser = null;
+ updateLockUi();
+ showToast("Tài khoản " + (user.email || "") + " không có quyền quản trị.", true);
+ return;
+ }
+ currentGoogleUser = user;
+ updateLockUi();
+ } else {
+ currentGoogleUser = null;
+ updateLockUi();
+ }
+ });
+ return activeFirebaseAuth;
+ }
+
+ function mapFirebaseAuthError(err) {
+ const code = err && err.code ? String(err.code) : "";
+ switch (code) {
+ case "auth/operation-not-allowed":
+ return "Chưa bật đăng nhập Google trên Firebase Console (Authentication → Sign-in method → Google).";
+ case "auth/unauthorized-domain":
+ return "Tên miền hiện tại (" + window.location.hostname + ") chưa được thêm vào Authorized domains trên Firebase Authentication.";
+ case "auth/invalid-api-key":
+ return "Firebase Web API Key không hợp lệ. Kiểm tra lại trong mục ☁ Firebase.";
+ case "auth/popup-blocked":
+ return "Trình duyệt đã chặn cửa sổ đăng nhập Google (Pop-up). Hãy cho phép pop-up và thử lại.";
+ case "auth/popup-closed-by-user":
+ return "Bạn đã đóng cửa sổ đăng nhập Google trước khi hoàn tất.";
+ case "auth/network-request-failed":
+ return "Lỗi kết nối mạng khi đăng nhập Google. Vui lòng kiểm tra kết nối Internet và thử lại.";
+ default:
+ return (err && err.message) ? err.message : "Đăng nhập Google thất bại.";
+ }
+ }
+
+ async function getAuthHeaders() {
+ const headers = {};
+ if (currentGoogleUser && typeof currentGoogleUser.getIdToken === "function") {
+ try {
+ const token = await currentGoogleUser.getIdToken();
+ if (token) headers["Authorization"] = "Bearer " + token;
+ } catch (e) {
+ console.warn("getIdToken error:", e);
+ }
+ }
+ return headers;
  }
 
  function setSyncBadge(state, text) {
@@ -1466,12 +1597,18 @@
  updated_at: { stringValue: item.updated_at || new Date().toISOString() }
  }
  };
+ const authHdrs = await getAuthHeaders();
  const res = await fetchWithTimeout(url, {
  method: "PATCH",
- headers: { "Content-Type": "application/json" },
+ headers: { "Content-Type": "application/json", ...authHdrs },
  body: JSON.stringify(body)
  }, 6500);
- if (!res.ok) throw new Error("HTTP " + res.status);
+ if (!res.ok) {
+ if (res.status === 401 || res.status === 403) {
+ showToast("⚠ Firestore từ chối quyền ghi (HTTP " + res.status + "). Hãy đăng nhập Gmail quản trị hoặc kiểm tra Firestore Rules.", true);
+ }
+ throw new Error("HTTP " + res.status);
+ }
  }
  } else {
  const serialized = JSON.stringify(listToPush);
@@ -1487,13 +1624,17 @@
  total_count: { integerValue: String(listToPush.length) }
  }
  };
+ const authHdrs = await getAuthHeaders();
  const res = await fetchWithTimeout(url, {
  method: "PATCH",
- headers: { "Content-Type": "application/json" },
+ headers: { "Content-Type": "application/json", ...authHdrs },
  body: JSON.stringify(body)
  }, 6500);
  if (!res.ok) {
  const errText = await res.text();
+ if (res.status === 401 || res.status === 403) {
+ showToast("⚠ Firestore từ chối quyền ghi (HTTP " + res.status + "). Hãy đăng nhập Gmail quản trị hoặc kiểm tra Firestore Rules.", true);
+ }
  throw new Error("HTTP " + res.status + ": " + errText.slice(0, 120));
  }
  }
@@ -1518,7 +1659,11 @@
  const { colName } = buildCollectionListUrl(cfg);
  const docId = encodeURIComponent(chunkId.replace(/\//g, "_"));
  const url = buildFirestoreUrl(cfg, colName + "/" + docId);
- await fetchWithTimeout(url, { method: "DELETE" }, 5000);
+ const authHdrs = await getAuthHeaders();
+ const res = await fetchWithTimeout(url, { method: "DELETE", headers: authHdrs }, 5000);
+ if (!res.ok && (res.status === 401 || res.status === 403)) {
+ showToast("⚠ Firestore từ chối quyền xóa (HTTP " + res.status + ").", true);
+ }
  } catch (e) {}
  }
 
@@ -1545,7 +1690,8 @@
  try {
  if (cfg.syncMode === "collection_chunks") {
  const { url } = buildCollectionListUrl(cfg);
- const res = await fetchWithTimeout(url, { method: "GET" }, 6500);
+ const authHdrs = await getAuthHeaders();
+ const res = await fetchWithTimeout(url, { method: "GET", headers: authHdrs }, 6500);
  if (!res.ok) throw new Error("HTTP " + res.status);
  const data = await res.json();
  if (data && Array.isArray(data.documents) && data.documents.length > 0) {
@@ -1572,7 +1718,8 @@
  }
  } else {
  const url = buildFirestoreUrl(cfg);
- const res = await fetchWithTimeout(url, { method: "GET" }, 5500);
+ const authHdrs = await getAuthHeaders();
+ const res = await fetchWithTimeout(url, { method: "GET", headers: authHdrs }, 5500);
 
  if (res.status === 404) {
  await pushToFirestore(chunks);
@@ -2033,8 +2180,8 @@
  editingOriginalChunkId = null;
  const seed = prefillObj || createEmptyChunkTemplate();
  document.getElementById("editChunkModalTitle").textContent = prefillObj
- ? "Nhân bản Khuyến cáo mới (Đổi mã Chunk ID trước khi lưu)"
- : "Tạo Khuyến cáo mới (Knowledge Chunk)";
+ ? "Nhân bản thẻ mới (Đổi mã Chunk ID trước khi lưu)"
+ : "Thêm thẻ mới (Knowledge Chunk)";
  document.getElementById("editChunkAlert").style.display = "none";
  document.getElementById("btnDeleteInsideEdit").style.display = "none";
  populateEditFormFromChunk(seed);
@@ -2269,7 +2416,7 @@
  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
  const el = e.target;
  if (!el || el.tagName !== "INPUT") return;
- if (el.id === "searchInput" || el.id === "authPassInput" || el.type === "file") return;
+ if (el.id === "searchInput" || el.type === "file") return;
  e.preventDefault();
  el.blur();
  });
@@ -2430,16 +2577,80 @@
  document.getElementById("btnCancelModal").addEventListener("click", () => importModal.classList.remove("open"));
  importModal.addEventListener("click", (e) => { if (e.target === importModal) importModal.classList.remove("open"); });
 
- jsonFileInput.addEventListener("change", (e) => {
- const file = e.target.files && e.target.files[0];
- if (!file) return;
+ function readFileAsText(file) {
+ return new Promise((resolve, reject) => {
  const reader = new FileReader();
- reader.onload = function(evt) {
- jsonTextInput.value = evt.target.result || "";
- updateJsonCharCount();
- showAlert("importAlert", "Đã đọc tệp '" + file.name + "'. Bấm 'Gộp thêm / Cập nhật (Merge)' để lưu.", false);
- };
+ reader.onload = (evt) => resolve(evt.target.result || "");
+ reader.onerror = () => reject(new Error("Không thể đọc tệp " + file.name));
  reader.readAsText(file, "UTF-8");
+ });
+ }
+
+ jsonFileInput.addEventListener("change", async (e) => {
+ const files = e.target.files ? Array.from(e.target.files) : [];
+ if (files.length === 0) return;
+
+ if (files.length === 1) {
+ try {
+ const text = await readFileAsText(files[0]);
+ jsonTextInput.value = text;
+ updateJsonCharCount();
+ try {
+ const parsed = cleanAndParseJson(text);
+ showAlert("importAlert", "Đã đọc tệp '" + files[0].name + "' (" + parsed.length + " khuyến cáo). Bấm 'Gộp thêm / Cập nhật (Merge)' để lưu.", false);
+ } catch (parseErr) {
+ showAlert("importAlert", "Đã đọc tệp '" + files[0].name + "', nhưng JSON chưa hợp lệ: " + parseErr.message, true);
+ }
+ } catch (err) {
+ showAlert("importAlert", err.message, true);
+ }
+ return;
+ }
+
+ const mergedMap = new Map();
+ const okFiles = [];
+ const failedFiles = [];
+ let totalReadItems = 0;
+
+ for (const file of files) {
+ try {
+ const text = await readFileAsText(file);
+ const arr = cleanAndParseJson(text);
+ arr.forEach(item => mergedMap.set(item.chunk_id, item));
+ totalReadItems += arr.length;
+ okFiles.push(file.name + " (" + arr.length + ")");
+ } catch (err) {
+ failedFiles.push(file.name + ": " + err.message);
+ }
+ }
+
+ const combined = Array.from(mergedMap.values());
+ if (combined.length > 0) {
+ jsonTextInput.value = JSON.stringify(combined, null, 2);
+ updateJsonCharCount();
+ }
+
+ if (failedFiles.length === 0) {
+ showAlert(
+ "importAlert",
+ "Đã đọc " + okFiles.length + " tệp (tổng " + combined.length + " khuyến cáo" +
+ (totalReadItems > combined.length ? ", đã gộp " + (totalReadItems - combined.length) + " mã trùng giữa các tệp" : "") +
+ "). Bấm 'Gộp thêm / Cập nhật (Merge)' để lưu.",
+ false
+ );
+ } else if (combined.length > 0) {
+ showAlert(
+ "importAlert",
+ "Đã đọc " + okFiles.length + "/" + files.length + " tệp (" + combined.length + " khuyến cáo hợp lệ). Lỗi ở: " + failedFiles.join(" | "),
+ true
+ );
+ } else {
+ showAlert(
+ "importAlert",
+ "Không đọc được dữ liệu hợp lệ từ " + files.length + " tệp đã chọn. Chi tiết: " + failedFiles.join(" | "),
+ true
+ );
+ }
  });
 
  document.getElementById("btnMergeJson").addEventListener("click", () => {
@@ -2508,18 +2719,17 @@
  // Firebase Modal
  const fbModal = document.getElementById("firebaseModal");
  document.getElementById("btnOpenFirebase").addEventListener("click", () => {
- requireAdminAuth(() => {
  document.getElementById("fbAlert").style.display = "none";
- document.getElementById("fbNewPass").value = "";
  const cfg = getFbConfig();
  if (cfg) {
  document.getElementById("fbProjectId").value = cfg.projectId || "";
  document.getElementById("fbApiKey").value = cfg.apiKey || "";
+ document.getElementById("fbAuthDomain").value = cfg.authDomain || "";
+ document.getElementById("fbAllowedEmails").value = cfg.allowedEmails || "";
  document.getElementById("fbSyncMode").value = cfg.syncMode || "single_doc";
  document.getElementById("fbCollection").value = cfg.docPath || "guideline_store/master_chunks";
  }
  fbModal.classList.add("open");
- });
  });
  document.getElementById("btnCloseFbModal").addEventListener("click", () => fbModal.classList.remove("open"));
  fbModal.addEventListener("click", (e) => { if (e.target === fbModal) fbModal.classList.remove("open"); });
@@ -2536,6 +2746,8 @@
  document.getElementById("btnSaveFbConfig").addEventListener("click", async () => {
  const projectId = document.getElementById("fbProjectId").value.trim();
  const apiKey = document.getElementById("fbApiKey").value.trim();
+ const authDomain = document.getElementById("fbAuthDomain").value.trim();
+ const allowedEmails = document.getElementById("fbAllowedEmails").value.trim();
  const syncMode = document.getElementById("fbSyncMode").value;
  const docPath = document.getElementById("fbCollection").value.trim() || (syncMode === "collection_chunks" ? "guideline_chunks" : "guideline_store/master_chunks");
 
@@ -2544,14 +2756,8 @@
  return;
  }
 
- const newPassVal = document.getElementById("fbNewPass").value;
- if (newPassVal && newPassVal.trim()) {
- const nextHash = await sha256Hex(newPassVal.trim());
- safeSetStorage(ADMIN_PASS_HASH_KEY, nextHash);
- document.getElementById("fbNewPass").value = "";
- }
- safeSetStorage(FB_CONFIG_KEY, JSON.stringify({ projectId, apiKey, syncMode, docPath }));
- showAlert("fbAlert", "Đã lưu cấu hình" + (newPassVal && newPassVal.trim() ? " và cập nhật mật khẩu mới" : "") + "! Đang kiểm tra kết nối Firestore...", false);
+ safeSetStorage(FB_CONFIG_KEY, JSON.stringify({ projectId, apiKey, authDomain, allowedEmails, syncMode, docPath }));
+ showAlert("fbAlert", "Đã lưu cấu hình! Đang kiểm tra kết nối Firestore...", false);
  await pullAndReconcileFirestore(true);
  setTimeout(() => fbModal.classList.remove("open"), 850);
  });
@@ -2611,38 +2817,66 @@
  document.getElementById("btnCancelAuth").addEventListener("click", closeAuthModal);
  authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuthModal(); });
 
- async function submitAuthPassword() {
- const inputEl = document.getElementById("authPassInput");
- const entered = inputEl.value || "";
- if (!entered) {
- showAlert("authAlert", "Vui lòng nhập mật khẩu quản trị.", true);
+
+
+ document.getElementById("btnGoogleSignIn").addEventListener("click", async () => {
+ const btn = document.getElementById("btnGoogleSignIn");
+ document.getElementById("authAlert").style.display = "none";
+
+ if (window.location.protocol === "file:") {
+ showAlert("authAlert", "Google Sign-In không hỗ trợ khi mở trực tiếp từ file://. Hãy chạy qua https:// (Firebase Hosting, GitHub Pages) hoặc http://localhost.", true);
  return;
  }
- const enteredHash = await sha256Hex(entered);
- if (enteredHash === getStoredPassHash()) {
- inputEl.blur();
- setSessionUnlocked(true);
- const cb = pendingAuthCallback;
- closeAuthModal();
- showToast("🔓 Đã mở khóa quyền chỉnh sửa quản trị.");
- if (typeof cb === "function") cb();
- } else {
- showAlert("authAlert", "Mật khẩu không chính xác.", true);
- inputEl.select();
- }
+
+ try {
+ btn.disabled = true;
+ const cfg = getFbConfig();
+ const auth = ensureFirebaseAuthInstance(cfg);
+ const provider = new firebase.auth.GoogleAuthProvider();
+ provider.setCustomParameters({ prompt: "select_account" });
+ const cred = await auth.signInWithPopup(provider);
+ const user = cred && cred.user;
+ if (!user) throw new Error("Không nhận được thông tin tài khoản Google.");
+
+ if (!isEmailAllowed(user.email, cfg)) {
+ await auth.signOut();
+ currentGoogleUser = null;
+ updateLockUi();
+ showAlert("authAlert", "Tài khoản '" + (user.email || "") + "' không nằm trong danh sách Gmail quản trị được phép.", true);
+ return;
  }
 
- document.getElementById("btnConfirmAuth").addEventListener("click", submitAuthPassword);
- document.getElementById("authPassInput").addEventListener("keydown", (e) => {
- if (e.key === "Enter") {
- e.preventDefault();
- submitAuthPassword();
+ currentGoogleUser = user;
+ updateLockUi();
+ const cb = pendingAuthCallback;
+ closeAuthModal();
+ showToast("🔓 Đã đăng nhập Gmail: " + user.email);
+ if (typeof cb === "function") cb();
+ await pullAndReconcileFirestore(false);
+ } catch (err) {
+ showAlert("authAlert", "Lỗi đăng nhập Google: " + mapFirebaseAuthError(err), true);
+ } finally {
+ btn.disabled = false;
  }
  });
 
- document.getElementById("btnLockToggle").addEventListener("click", () => {
+ document.getElementById("btnGoogleSignOut").addEventListener("click", async () => {
+ try {
+ if (activeFirebaseAuth) await activeFirebaseAuth.signOut();
+ } catch (e) {}
+ currentGoogleUser = null;
+ updateLockUi();
+ closeAuthModal();
+ showToast("🔒 Đã đăng xuất Gmail và khóa chỉnh sửa.");
+ });
+
+ document.getElementById("btnLockToggle").addEventListener("click", async () => {
  if (isSessionUnlocked()) {
- setSessionUnlocked(false);
+ if (currentGoogleUser && activeFirebaseAuth) {
+ try { await activeFirebaseAuth.signOut(); } catch (e) {}
+ currentGoogleUser = null;
+ }
+ updateLockUi();
  showToast("🔒 Đã khóa chế độ chỉnh sửa.");
  } else {
  requireAdminAuth(() => {});
@@ -2658,6 +2892,13 @@
  updateHistoryUi();
  renderFilterChips();
  renderCards();
+
+ try {
+ const bootCfg = getFbConfig();
+ if (bootCfg && bootCfg.apiKey && bootCfg.apiKey.trim() && window.location.protocol !== "file:" && typeof firebase !== "undefined") {
+ ensureFirebaseAuthInstance(bootCfg);
+ }
+ } catch (e) {}
 
  (async function hydrateFromIdbAndCloud() {
  if (!safeGetStorage(STORAGE_KEY)) {
