@@ -653,7 +653,7 @@
  <button type="button" class="btn-light" id="btnOpenImport">📥 Nhập JSON</button>
  <button type="button" class="btn-accent-light" id="btnNewChunk">+ Thêm thẻ</button>
  <button type="button" class="btn-outline-light" id="btnLockToggle">🔒 Đăng nhập Gmail</button>
- <button type="button" class="btn-outline-light" id="btnOpenFirebase">☁ Firebase</button>
+ <button type="button" class="btn-outline-light" id="btnOpenFirebase" style="display:none;" aria-hidden="true">☁ Firebase</button>
  <button type="button" class="btn-outline-light" id="btnForceSync">↻ Đồng bộ</button>
  <button type="button" class="btn-outline-light" id="btnExportJson">📤 Xuất JSON</button>
  </div>
@@ -1007,8 +1007,8 @@
 <script>
 (function() {
  const STORAGE_KEY = "clinical_guideline_chunks_v3";
- const FB_CONFIG_KEY = "clinical_guideline_fb_config_v2";
- const LEGACY_FB_CONFIG_KEY = "clinical_guideline_fb_config_v1";
+ const FB_CONFIG_KEY = "clinical_guideline_fb_config_v3";
+ const LEGACY_FB_CONFIG_KEY = "";
  const PENDING_SYNC_KEY = "clinical_guideline_pending_sync_v1";
  const IDB_NAME = "ClinicalGuidelineOfflineDB";
  const IDB_STORE = "kv_store";
@@ -1192,9 +1192,9 @@
 
  const HARDCODED_FB_CONFIG = {
  projectId: "guideline-4748e",
- apiKey: "",
- syncMode: "single_doc",
- docPath: "guideline_store/master_chunks"
+ apiKey: "AIzaSyAl6wqRJnV8h5JEcIppExl1wxcNuHwnVS8",
+ syncMode: "collection_chunks",
+ docPath: "guideline_chunks"
  };
 
  const DEFAULT_CHUNKS = [
@@ -1313,7 +1313,7 @@
  ];
 
  function getFbConfig() {
- const raw = safeGetStorage(FB_CONFIG_KEY) || safeGetStorage(LEGACY_FB_CONFIG_KEY);
+ const raw = safeGetStorage(FB_CONFIG_KEY) || (LEGACY_FB_CONFIG_KEY ? safeGetStorage(LEGACY_FB_CONFIG_KEY) : null);
  if (raw) {
  try {
  const parsed = JSON.parse(raw);
