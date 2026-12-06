@@ -2064,6 +2064,19 @@
  return true;
  });
 
+ if (rawQ) {
+ const getMatchPriority = (item) => {
+ const tRaw = (item.title || "").toLowerCase();
+ const tNorm = normalizeVi(tRaw);
+ if (tRaw.includes(rawQ) || tNorm.includes(normQ)) return 0;
+ const idRaw = (item.chunk_id || "").toLowerCase();
+ const idNorm = normalizeVi(idRaw);
+ if (idRaw.includes(rawQ) || idNorm.includes(normQ)) return 1;
+ return 2;
+ };
+ filtered.sort((a, b) => getMatchPriority(a) - getMatchPriority(b));
+ }
+
  const shownList = filtered.slice(0, visibleLimit);
 
  document.getElementById("resultCount").textContent =
