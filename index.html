@@ -56,11 +56,27 @@
  max-width: 100%;
  background: var(--primary);
  color: #fff;
- padding: 10px 20px;
+ padding: 13px 20px;
+ box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+ }
+ .sticky-search-bar {
+ width: 100%;
+ max-width: 100%;
  position: sticky;
  top: 0;
  z-index: 50;
- box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
+ background: var(--surface);
+ border-bottom: 1px solid var(--border);
+ box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+ padding: 10px 16px;
+ }
+ .sticky-search-inner {
+ width: 100%;
+ max-width: 1240px;
+ margin: 0 auto;
+ }
+ .sticky-search-bar .search-row {
+ margin-bottom: 0;
  }
  .header-inner {
  width: 100%;
@@ -70,45 +86,12 @@
  flex-wrap: wrap;
  align-items: center;
  justify-content: space-between;
- gap: 8px 14px;
+ gap: 10px;
  }
- .brand { min-width: 0; max-width: 100%; flex: 0 1 auto; }
- .brand h1 { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
- .brand p { font-size: 0.75rem; opacity: 0.88; white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.brand { min-width: 0; max-width: 100%; flex: 1 1 320px; }
+ .brand h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .brand p { font-size: 0.77rem; opacity: 0.88; white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
  .brand p::-webkit-scrollbar { display: none; }
- .header-search {
- flex: 1 1 300px;
- max-width: 540px;
- min-width: 0;
- }
- .header-search .search-box {
- min-width: 0;
- width: 100%;
- }
- .header-search .search-box input {
- background: rgba(255, 255, 255, 0.97);
- border: 1.5px solid rgba(255, 255, 255, 0.45);
- color: var(--text);
- padding: 8px 36px 8px 12px;
- font-size: 0.9rem;
- }
- .header-search .search-box input:focus {
- border-color: #93c5fd;
- background: #ffffff;
- }
- .top-actions-bar {
- width: 100%;
- background: #0a3d6b;
- color: #fff;
- padding: 7px 20px 8px;
- border-top: 1px solid rgba(255, 255, 255, 0.12);
- box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
- }
- .top-actions-inner {
- width: 100%;
- max-width: 1240px;
- margin: 0 auto;
- }
 
  .header-actions {
   display: flex;
@@ -212,12 +195,32 @@
  }
  .search-row {
  display: flex;
- flex-wrap: wrap;
+ flex-direction: column;
  gap: 8px;
- margin-bottom: 12px;
- align-items: center;
+ margin-bottom: 0;
+ align-items: stretch;
  }
- .search-box { flex: 1; min-width: min(240px, 100%); position: relative; }
+ .search-box { width: 100%; position: relative; }
+ .search-actions-row {
+ display: flex;
+ flex-direction: row;
+ flex-wrap: nowrap;
+ gap: 6px;
+ align-items: center;
+ overflow-x: auto;
+ overflow-y: hidden;
+ -webkit-overflow-scrolling: touch;
+ scrollbar-width: none;
+ width: 100%;
+ padding-bottom: 1px;
+ }
+ .search-actions-row::-webkit-scrollbar {
+ display: none;
+ }
+ .search-actions-row > button {
+ flex: 0 0 auto;
+ white-space: nowrap;
+ }
  .search-box input {
  width: 100%;
  padding: 9px 36px 9px 13px;
@@ -243,7 +246,7 @@
 
  .filter-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
  .filter-grid.collapsed { display: none; }
- .control-panel.filters-collapsed .search-row { margin-bottom: 0; }
+ .control-panel.filters-collapsed { display: none; }
  .chip.filter-toggle-chip { background: var(--primary-soft); color: var(--primary); border-color: #bae6fd; font-weight: 600; }
  .filter-section { margin-top: 2px; }
  .filter-label {
@@ -318,12 +321,9 @@
  .cards-grid { grid-template-columns: minmax(0, 1fr); }
  }
  @media (max-width: 640px) {
- header { padding: 8px 12px; }
+ header { padding: 12px 14px; }
+ .sticky-search-bar { padding: 8px 12px; }
  .brand { flex: 1 1 100%; }
- .brand h1 { font-size: 0.96rem; }
- .brand p { display: none; }
- .header-search { flex: 1 1 100%; max-width: 100%; }
- .top-actions-bar { padding: 7px 12px 8px; }
  .header-actions { width: 100%; }
  .container { padding: 0 12px; }
  }
@@ -348,18 +348,37 @@
  }
  .card.draft { border: 2px dashed #94a3b8; background: #f8fafc; }
 
- /* Compact View adjustments */
- .cards-grid.compact-mode .pop-box,
- .cards-grid.compact-mode .action-text,
- .cards-grid.compact-mode .conflict-box,
- .cards-grid.compact-mode .consistent-note {
+ /* Search results: title-only collapsed mode, click card to expand */
+ .cards-grid.search-titles-only .card:not(.search-expanded) {
+ padding: 11px 14px;
+ gap: 0;
+ cursor: pointer;
+ }
+ .cards-grid.search-titles-only .card:not(.search-expanded) .card-top,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .meta-line,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .pop-box,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .action-text,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .thresholds,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .conflict-box,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .consistent-note,
+ .cards-grid.search-titles-only .card:not(.search-expanded) .card-footer-bar {
  display: none;
  }
- .cards-grid.compact-mode .card.expanded .pop-box,
- .cards-grid.compact-mode .card.expanded .action-text,
- .cards-grid.compact-mode .card.expanded .conflict-box,
- .cards-grid.compact-mode .card.expanded .consistent-note {
- display: block;
+ .cards-grid.search-titles-only .card .card-title {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ cursor: pointer;
+ }
+ .cards-grid.search-titles-only .card .card-title::after {
+ content: "▸";
+ color: var(--text-muted);
+ font-size: 0.85rem;
+ flex-shrink: 0;
+ }
+ .cards-grid.search-titles-only .card.search-expanded .card-title::after {
+ content: "▾";
  }
 
  .card-top {
@@ -680,17 +699,6 @@
  <h1>Clinical Guideline Knowledge Base - Bs Phước</h1>
  <p>Tra cứu lâm sàng đa bệnh lý Offline-First (Cache + IndexedDB) &amp; Đồng bộ Firestore</p>
  </div>
- <div class="header-search">
- <div class="search-box">
- <input type="text" id="searchInput" enterkeyhint="search" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CrCl) [Phím /]" />
- <button type="button" class="search-clear-x" id="btnClearSearchText" title="Xóa từ khóa tìm kiếm">✕</button>
- </div>
- </div>
- </div>
-</header>
-
-<div class="top-actions-bar">
- <div class="top-actions-inner">
  <div class="header-actions">
  <span class="sync-pill" id="syncBadge" title="Trạng thái đồng bộ đám mây">
  <span class="dot dot-local" id="syncDot"></span>
@@ -706,16 +714,26 @@
  <button type="button" class="btn-outline-light" id="btnExportJson">📤 Xuất JSON</button>
  </div>
  </div>
+</header>
+
+<div class="sticky-search-bar">
+ <div class="sticky-search-inner">
+ <div class="search-row">
+ <div class="search-box">
+ <input type="text" id="searchInput" enterkeyhint="search" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CKD_G1_G4, CrCl) — hỗ trợ không dấu [Phím /]" />
+ <button type="button" class="search-clear-x" id="btnClearSearchText" title="Xóa từ khóa tìm kiếm">✕</button>
+ </div>
+ <div class="search-actions-row">
+ <button type="button" class="chip conflict-chip" id="btnFilterConflict" title="Chỉ lọc các khuyến cáo có sự khác biệt ngưỡng/chỉ định giữa Mỹ và Âu">⚠ Khác biệt Mỹ–Âu</button>
+ <button type="button" class="chip filter-toggle-chip" id="btnToggleFilters" title="Thu gọn hoặc mở rộng bảng các bộ lọc">▴ Thu gọn bộ lọc</button>
+ <button type="button" class="btn-secondary" id="btnClearFilters">Xóa tất cả bộ lọc</button>
+ </div>
+ </div>
+ </div>
 </div>
 
 <div class="container">
  <div class="control-panel">
- <div class="search-row">
- <button type="button" class="chip conflict-chip" id="btnFilterConflict" title="Chỉ lọc các khuyến cáo có sự khác biệt ngưỡng/chỉ định giữa Mỹ và Âu">⚠ Khác biệt Mỹ–Âu</button>
- <button type="button" class="chip compact-chip" id="btnCompactToggle" title="Chuyển giữa chế độ xem đầy đủ và xem gọn khi đi buồng">☰ Xem gọn</button>
- <button type="button" class="chip filter-toggle-chip" id="btnToggleFilters" title="Thu gọn hoặc mở rộng bảng các bộ lọc">▴ Thu gọn bộ lọc</button>
- <button type="button" class="btn-secondary" id="btnClearFilters">Xóa tất cả bộ lọc</button>
- </div>
 
  <div class="filter-grid" id="filterGrid">
  <div class="filter-section">
@@ -1803,7 +1821,6 @@
  let selectedTier = "ALL";
  let selectedSociety = "ALL";
  let onlyDivergent = false;
- let compactMode = false;
  let filtersCollapsed = false;
  let searchQuery = "";
  let visibleLimit = PAGE_SIZE;
@@ -1945,9 +1962,9 @@
  function renderCards() {
  const container = document.getElementById("cardsContainer");
  const paginationBar = document.getElementById("paginationBar");
- container.classList.toggle("compact-mode", compactMode);
 
  const rawQ = searchQuery.trim().toLowerCase();
+ container.classList.toggle("search-titles-only", rawQ.length > 0);
  const normQ = normalizeVi(rawQ);
 
  const filtered = chunks.filter(item => {
@@ -1987,6 +2004,16 @@
  }
  return true;
  });
+
+ if (rawQ) {
+ const getSearchRank = (item) => {
+ const title = item.title || "";
+ if (title.toLowerCase().includes(rawQ)) return 0;
+ if (normalizeVi(title).includes(normQ)) return 1;
+ return 2;
+ };
+ filtered.sort((a, b) => getSearchRank(a) - getSearchRank(b));
+ }
 
  const shownList = filtered.slice(0, visibleLimit);
 
@@ -2054,7 +2081,6 @@
  : ""}
  </div>
  <div class="card-actions">
- ${compactMode ? `<button type="button" class="btn-card-action" data-action="expand" data-id="${escapeHtml(item.chunk_id)}">↕ Chi tiết</button>` : ""}
  <button type="button" class="btn-card-action" data-action="copy" data-id="${escapeHtml(item.chunk_id)}" title="Sao chép tóm tắt khuyến cáo">📋 Chép</button>
  <button type="button" class="btn-card-action" data-action="dup" data-id="${escapeHtml(item.chunk_id)}" title="Nhân bản khuyến cáo này thành mục mới">⧉ Nhân bản</button>
  <button type="button" class="btn-card-action" data-action="edit" data-id="${escapeHtml(item.chunk_id)}" title="Chỉnh sửa khuyến cáo này">✎ Sửa</button>
@@ -2311,17 +2337,14 @@
  }
  }
 
- // Event delegation for Card Action Buttons
+ // Event delegation for Card Action Buttons & Search Title Expand
  document.getElementById("cardsContainer").addEventListener("click", (e) => {
  const btn = e.target.closest("button[data-action]");
- if (!btn) return;
+ if (btn) {
  const action = btn.getAttribute("data-action");
  const id = btn.getAttribute("data-id");
  if (!id) return;
- if (action === "expand") {
- const cardEl = btn.closest(".card");
- if (cardEl) cardEl.classList.toggle("expanded");
- } else if (action === "copy") {
+ if (action === "copy") {
  copyChunkClinicalSummary(id);
  } else if (action === "dup") {
  const orig = chunks.find(c => c.chunk_id === id);
@@ -2334,6 +2357,15 @@
  openEditChunkModal(id);
  } else if (action === "delete") {
  requestDeleteSingleChunk(id, false);
+ }
+ return;
+ }
+
+ if (searchQuery.trim().length > 0) {
+ const cardEl = e.target.closest(".card");
+ if (cardEl && (!cardEl.classList.contains("search-expanded") || e.target.closest(".card-title"))) {
+ cardEl.classList.toggle("search-expanded");
+ }
  }
  });
 
@@ -2453,15 +2485,6 @@
  visibleLimit = PAGE_SIZE;
  renderCards();
  searchInputEl.blur();
- requestAnimationFrame(() => {
- const targetEl = document.querySelector("#cardsContainer .card") || document.getElementById("cardsContainer");
- if (targetEl) {
- const headerEl = document.querySelector("header");
- const headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
- const topY = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 12;
- window.scrollTo({ top: Math.max(0, topY), behavior: "smooth" });
- }
- });
  }
  });
 
@@ -2487,13 +2510,6 @@
  onlyDivergent = !onlyDivergent;
  e.currentTarget.classList.toggle("active", onlyDivergent);
  visibleLimit = PAGE_SIZE;
- renderCards();
- });
-
- document.getElementById("btnCompactToggle").addEventListener("click", (e) => {
- compactMode = !compactMode;
- e.currentTarget.classList.toggle("active", compactMode);
- e.currentTarget.textContent = compactMode ? "☷ Xem đầy đủ" : "☰ Xem gọn";
  renderCards();
  });
 
