@@ -1,4 +1,4 @@
-const CACHE_NAME = "guideline-kb-v6.1";
+const CACHE_NAME = "guideline-kb-v6.2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
