@@ -56,11 +56,11 @@
  max-width: 100%;
  background: var(--primary);
  color: #fff;
- padding: 13px 20px;
+ padding: 10px 20px;
  position: sticky;
  top: 0;
  z-index: 50;
- box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+ box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
  }
  .header-inner {
  width: 100%;
@@ -70,12 +70,45 @@
  flex-wrap: wrap;
  align-items: center;
  justify-content: space-between;
- gap: 10px;
+ gap: 8px 14px;
  }
-.brand { min-width: 0; max-width: 100%; flex: 1 1 320px; }
- .brand h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
- .brand p { font-size: 0.77rem; opacity: 0.88; white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+ .brand { min-width: 0; max-width: 100%; flex: 0 1 auto; }
+ .brand h1 { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .brand p { font-size: 0.75rem; opacity: 0.88; white-space: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
  .brand p::-webkit-scrollbar { display: none; }
+ .header-search {
+ flex: 1 1 300px;
+ max-width: 540px;
+ min-width: 0;
+ }
+ .header-search .search-box {
+ min-width: 0;
+ width: 100%;
+ }
+ .header-search .search-box input {
+ background: rgba(255, 255, 255, 0.97);
+ border: 1.5px solid rgba(255, 255, 255, 0.45);
+ color: var(--text);
+ padding: 8px 36px 8px 12px;
+ font-size: 0.9rem;
+ }
+ .header-search .search-box input:focus {
+ border-color: #93c5fd;
+ background: #ffffff;
+ }
+ .top-actions-bar {
+ width: 100%;
+ background: #0a3d6b;
+ color: #fff;
+ padding: 7px 20px 8px;
+ border-top: 1px solid rgba(255, 255, 255, 0.12);
+ box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+ }
+ .top-actions-inner {
+ width: 100%;
+ max-width: 1240px;
+ margin: 0 auto;
+ }
 
  .header-actions {
   display: flex;
@@ -285,8 +318,12 @@
  .cards-grid { grid-template-columns: minmax(0, 1fr); }
  }
  @media (max-width: 640px) {
- header { padding: 12px 14px; }
+ header { padding: 8px 12px; }
  .brand { flex: 1 1 100%; }
+ .brand h1 { font-size: 0.96rem; }
+ .brand p { display: none; }
+ .header-search { flex: 1 1 100%; max-width: 100%; }
+ .top-actions-bar { padding: 7px 12px 8px; }
  .header-actions { width: 100%; }
  .container { padding: 0 12px; }
  }
@@ -643,6 +680,17 @@
  <h1>Clinical Guideline Knowledge Base - Bs Phước</h1>
  <p>Tra cứu lâm sàng đa bệnh lý Offline-First (Cache + IndexedDB) &amp; Đồng bộ Firestore</p>
  </div>
+ <div class="header-search">
+ <div class="search-box">
+ <input type="text" id="searchInput" enterkeyhint="search" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CrCl) [Phím /]" />
+ <button type="button" class="search-clear-x" id="btnClearSearchText" title="Xóa từ khóa tìm kiếm">✕</button>
+ </div>
+ </div>
+ </div>
+</header>
+
+<div class="top-actions-bar">
+ <div class="top-actions-inner">
  <div class="header-actions">
  <span class="sync-pill" id="syncBadge" title="Trạng thái đồng bộ đám mây">
  <span class="dot dot-local" id="syncDot"></span>
@@ -658,15 +706,11 @@
  <button type="button" class="btn-outline-light" id="btnExportJson">📤 Xuất JSON</button>
  </div>
  </div>
-</header>
+</div>
 
 <div class="container">
  <div class="control-panel">
  <div class="search-row">
- <div class="search-box">
- <input type="text" id="searchInput" enterkeyhint="search" placeholder="Tìm nhanh thuốc, chỉ số, phân tầng (SBP, eGFR, HFrEF, CKD_G1_G4, CrCl) — hỗ trợ không dấu [Phím /]" />
- <button type="button" class="search-clear-x" id="btnClearSearchText" title="Xóa từ khóa tìm kiếm">✕</button>
- </div>
  <button type="button" class="chip conflict-chip" id="btnFilterConflict" title="Chỉ lọc các khuyến cáo có sự khác biệt ngưỡng/chỉ định giữa Mỹ và Âu">⚠ Khác biệt Mỹ–Âu</button>
  <button type="button" class="chip compact-chip" id="btnCompactToggle" title="Chuyển giữa chế độ xem đầy đủ và xem gọn khi đi buồng">☰ Xem gọn</button>
  <button type="button" class="chip filter-toggle-chip" id="btnToggleFilters" title="Thu gọn hoặc mở rộng bảng các bộ lọc">▴ Thu gọn bộ lọc</button>
@@ -2409,6 +2453,15 @@
  visibleLimit = PAGE_SIZE;
  renderCards();
  searchInputEl.blur();
+ requestAnimationFrame(() => {
+ const targetEl = document.querySelector("#cardsContainer .card") || document.getElementById("cardsContainer");
+ if (targetEl) {
+ const headerEl = document.querySelector("header");
+ const headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
+ const topY = targetEl.getBoundingClientRect().top + window.scrollY - headerH - 12;
+ window.scrollTo({ top: Math.max(0, topY), behavior: "smooth" });
+ }
+ });
  }
  });
 
